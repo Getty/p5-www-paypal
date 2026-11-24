@@ -38,7 +38,7 @@ are in `.claude/rules/www-paypal-rules.md`.
 | Commits, `Changes`, card → done, pre-release audit | `www-paypal-release-manager` |
 | Payment/subscription flow design or review, webhooks, billing data model | `paypal-expert` |
 
-The agents carry their skills via `briefing.skills` (see `.claude/agents/`); the main
+The agents carry their skills via `skills:` (see `.claude/agents/`); the main
 agent delegates rather than loading them. Skill sources live under `.claude/skills/` —
 most are skilletor installs, so read the hazards section of the rules file before editing one.
 

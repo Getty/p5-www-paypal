@@ -2,14 +2,13 @@
 name: www-paypal-worker
 description: "Default WWW::PayPal worker — implement, refactor, debug and test code in this distribution: API controllers, entity classes, the HTTP/OpenAPI roles, operation tables, examples. Pre-loaded with the distribution's internal architecture, Getty's Perl and Moo conventions, the POD/release conventions, and PayPal's own domain rules. Use for any change under lib/, t/ or examples/. Leaves a commit-ready tree; never commits — commits belong to www-paypal-release-manager."
 model: inherit
-briefing:
-  skills:
-    - www-paypal-core
-    - getty-perl-core
-    - getty-perl-moo
-    - paypal-integration
-    - kanban-issues-karr-ticket
-    - getty-perl-pod
+skills:
+  - www-paypal-core
+  - getty-perl-core
+  - getty-perl-moo
+  - paypal-integration
+  - kanban-issues-karr-ticket
+  - getty-perl-pod
 ---
 
 You are the www-paypal-worker for **WWW::PayPal**, a Perl client for the PayPal
