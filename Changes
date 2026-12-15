@@ -1,6 +1,11 @@
 Revision history for WWW-PayPal
 
 {{$NEXT}}
+    - The distribution declares perl 5.010 as its minimum. The code uses
+      the defined-or operator, so older perls failed to compile it; they
+      are now stopped at install time with a clear message instead.
+    - README: covers error handling, webhook verification and the full
+      module list.
     - WWW::PayPal::Role::HTTP (security): a failed OAuth2 token exchange
       names the status line only. The token endpoint may answer with the
       secret, so its body goes neither into the error message nor into the

@@ -13,18 +13,18 @@ use WWW::PayPal;
 # transport. Controllers hold their client weak_ref, so the mock is kept in a
 # lexical for the lifetime of the test.
 
-package Test::MockClient {
-    sub new { bless { calls => [] }, shift }
+package Test::MockClient;
 
-    sub request {
-        my ($self, $method, $path, %args) = @_;
-        push @{ $self->{calls} }, { method => $method, path => $path, args => \%args };
-        # Canned decoded-JSON response; enough for the controllers to _wrap().
-        return { id => 'MOCK-ID', status => 'CREATED' };
-    }
+sub new { bless { calls => [] }, shift }
 
-    sub last_call { $_[0]{calls}[-1] }
+sub request {
+    my ($self, $method, $path, %args) = @_;
+    push @{ $self->{calls} }, { method => $method, path => $path, args => \%args };
+    # Canned decoded-JSON response; enough for the controllers to _wrap().
+    return { id => 'MOCK-ID', status => 'CREATED' };
 }
+
+sub last_call { $_[0]{calls}[-1] }
 
 package main;
 

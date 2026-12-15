@@ -3,10 +3,14 @@
 [![CPAN Version](https://img.shields.io/cpan/v/WWW-PayPal.svg)](https://metacpan.org/pod/WWW::PayPal)
 [![License](https://img.shields.io/cpan/l/WWW-PayPal.svg)](https://metacpan.org/pod/WWW::PayPal)
 
-Perl client for PayPal's REST API (Orders v2 + Payments v2). Designed as a
-modern replacement for `Business::PayPal::API::ExpressCheckout` when all you
-need is "sell a product": create an order, redirect the buyer to PayPal,
-capture on return, and optionally refund later.
+Perl client for PayPal's REST API (Orders v2, Payments v2, Billing
+Subscriptions v1, Webhooks). Designed as a modern replacement for
+`Business::PayPal::API::ExpressCheckout` when all you need is "sell a
+product": create an order, redirect the buyer to PayPal, capture on return,
+and optionally refund later. Recurring monthly subscriptions are covered
+as well.
+
+Requires perl 5.010 or newer.
 
 ## Installation
 
@@ -145,6 +149,43 @@ perl examples/subscribe_demo.pl \
 # pollute your account with new objects each time.
 ```
 
+## Error handling
+
+A failed call throws a `WWW::PayPal::Error` object that stringifies to
+`PayPal API error (METHOD PATH): message`:
+
+```perl
+use Scalar::Util qw(blessed);
+
+my $order = eval { $pp->orders->get($id) };
+if ( my $err = $@ ) {
+    if ( blessed $err && $err->isa('WWW::PayPal::Error') ) {
+        warn 'retry later' if $err->is_network;
+        warn $err->debug_id;    # quote this to PayPal support
+    }
+    die $err;
+}
+```
+
+## Webhooks
+
+Verify every incoming event before acting on it, with the untouched request
+body:
+
+```perl
+my $ok = $pp->webhooks->verify(
+    webhook_id        => $config->{webhook_id},
+    raw_body          => $raw_bytes,
+    transmission_id   => $req->header('Paypal-Transmission-Id'),
+    transmission_time => $req->header('Paypal-Transmission-Time'),
+    transmission_sig  => $req->header('Paypal-Transmission-Sig'),
+    cert_url          => $req->header('Paypal-Cert-Url'),
+    auth_algo         => $req->header('Paypal-Auth-Algo'),
+);
+```
+
+See `WWW::PayPal::API::Webhooks` for the receiver rules.
+
 ### OAuth / callback FAQ
 
 The OAuth2 `client_credentials` exchange is **pure server-to-server** — PayPal
@@ -165,8 +206,11 @@ feature and are not required for the buy flow.
   authorizations)
 - `WWW::PayPal::API::Products` / `Plans` / `Subscriptions` — Catalogs +
   Billing v1 (recurring subscriptions)
+- `WWW::PayPal::API::Webhooks` — Notifications v1 (endpoint management,
+  signature verification); event names in `WWW::PayPal::WebhookEvents`
+- `WWW::PayPal::Error` — the exception thrown for every failed call
 - `WWW::PayPal::Order` / `Capture` / `Refund` / `Product` / `Plan` /
-  `Subscription` — entity wrappers exposing the fields commonly needed by
+  `Subscription` / `Webhook` — entity wrappers exposing the fields commonly needed by
   consumers
 
 ## See also

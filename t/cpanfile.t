@@ -13,8 +13,8 @@ plan skip_all => 'cpanfile is not part of the distribution' unless -f $cpanfile;
 open my $fh, '<', $cpanfile or die "cannot read $cpanfile: $!";
 my %requires;
 while ( my $line = <$fh> ) {
-    next unless $line =~ /^\s*requires\s+'([^']+)'/;
-    $requires{ $1 } = 1;
+    next unless $line =~ /^\s*requires\s+'([^']+)'(?:\s*,\s*'([^']+)')?/;
+    $requires{ $1 } = defined $2 ? $2 : 1;
 }
 close $fh;
 
@@ -35,5 +35,11 @@ for my $module (
 ) {
     ok( $requires{$module}, "$module is a declared prerequisite" );
 }
+
+# The library uses the defined-or operator (//), which perl 5.8 cannot even
+# parse; the floor has to be declared so that old perls are not tried at all.
+my $floor = $requires{perl};
+ok( $floor, 'perl is a declared prerequisite' );
+cmp_ok( $floor && $floor ne '1' ? $floor : 0, '>=', 5.010, 'the declared perl is at least 5.010' );
 
 done_testing;
