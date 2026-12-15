@@ -1,0 +1,14 @@
+---
+class: standard
+created: 2026-12-15T11:39:34Z
+id: 17
+priority: low
+status: backlog
+tags:
+- api
+- decision
+title: 'Payments: capture and void an authorization (decision)'
+updated: 2026-12-15T11:39:34Z
+---
+
+orders->authorize creates an authorization, but there is no method to get, capture, reauthorize or void it (v2/payments/authorizations/*). The release check rewords POD and README to what exists. Decision for the maintainer: add the authorization methods or leave them out.
