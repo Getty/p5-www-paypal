@@ -113,11 +113,33 @@ sub create {
         cancel_url => '...',
         subscriber => { email_address => '...' },   # optional
         custom_id  => 'user-42',                    # optional merchant ref
+
+        # optional:
+        quantity        => 2,                       # needs a plan with quantity_supported
+        start_time      => '2026-02-01T00:00:00Z',  # default: now
+        shipping_amount => { currency_code => 'EUR', value => '4.90' },
+        brand_name          => 'My Shop',
+        locale              => 'de-DE',
+        user_action         => 'SUBSCRIBE_NOW',     # default; or 'CONTINUE'
+        shipping_preference => 'NO_SHIPPING',       # or GET_FROM_FILE / SET_PROVIDED_ADDRESS
+        request_id          => 'sub-user-42',
     );
 
 Creates a subscription and returns a L<WWW::PayPal::Subscription>. The buyer
 must be redirected to L<< approve_url|WWW::PayPal::Subscription/approve_url >>
-before PayPal starts billing.
+before PayPal starts billing. C<plan_id> is required and croaks when missing.
+
+C<quantity> is the number of units, as sent by PayPal's API; the plan must have
+been created with C<quantity_supported> (see L<WWW::PayPal::API::Plans/create>).
+C<start_time> is an ISO 8601 timestamp in UTC; PayPal starts the subscription
+at once when it is left out. C<shipping_amount> is passed through as given,
+unlike the prices of a plan it is not normalised to the decimals of its
+currency, so give C<value> in that form yourself.
+
+C<return_url>, C<cancel_url>, C<brand_name>, C<locale>, C<user_action> and
+C<shipping_preference> are sent together as PayPal's C<application_context>.
+C<user_action> defaults to C<SUBSCRIBE_NOW>, which labels the button on
+PayPal's approval page; the others are only sent when given.
 
 Pass an optional C<request_id> (sent as the C<PayPal-Request-Id> header) to
 make the create retry-safe: PayPal replays the original subscription instead
@@ -190,6 +212,11 @@ sub capture {
     );
 
 Captures an outstanding balance on a subscription (e.g. after failed auto-bill).
+C<amount> is required and croaks when missing. C<note> is the reason shown to
+the payer and defaults to C<Outstanding balance>. C<capture_type> defaults to
+C<OUTSTANDING_BALANCE>, which is the only type PayPal knows. An optional
+C<request_id> is sent as the C<PayPal-Request-Id> header. Returns the decoded
+answer of PayPal as it is.
 
 =cut
 

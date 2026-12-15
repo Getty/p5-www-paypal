@@ -7,6 +7,16 @@ use namespace::clean;
 
 our $VERSION = '0.004';
 
+=head1 SYNOPSIS
+
+    my $product = $pp->products->create(
+        name => 'VIP membership', type => 'SERVICE', category => 'SOFTWARE',
+    );
+
+    print $product->id;            # hand this to $pp->plans->create_monthly
+    print $product->name;
+    print $product->type;          # PHYSICAL / DIGITAL / SERVICE
+
 =head1 DESCRIPTION
 
 Wrapper around a PayPal catalog product JSON object.

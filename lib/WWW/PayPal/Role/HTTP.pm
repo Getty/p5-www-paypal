@@ -36,10 +36,16 @@ refreshed 60 seconds before its PayPal-reported expiry (five minutes after
 fetching if PayPal reports none). A C<401> response discards the cached token
 and repeats the request once with a fresh one.
 
-Every failure is thrown as a L<WWW::PayPal::Error> object, which stringifies
-to C<PayPal API error (METHOD PATH): message>. This covers non-2xx answers,
-unparseable response bodies, transport failures and failed token exchanges
-(C<PayPal OAuth2 failed: ...>).
+Every failure of a call to PayPal is thrown as a L<WWW::PayPal::Error>
+object, which stringifies to C<PayPal API error (METHOD PATH): message>. This
+covers non-2xx answers, unparseable response bodies, transport failures and
+failed token exchanges (C<PayPal OAuth2 failed: ...>).
+
+A missing C<client_id> or C<secret> is no failure of PayPal but a mistake in
+the caller's setup, found before any request is made. It croaks a plain string
+(C<client_id required>, C<secret required>) like every other missing argument
+in this distribution, and is not a L<WWW::PayPal::Error>: there is no status,
+no PayPal answer and no network involved to branch on.
 
 A failed token exchange names the status line only. The token endpoint may
 answer with the secret, so neither its raw body nor its decoded one goes into
@@ -171,7 +177,8 @@ sub access_token {
 =method access_token
 
 Returns the current OAuth2 bearer token, fetching a new one from PayPal when
-missing or expired.
+missing or expired. Croaks a plain string when C<client_id> or C<secret> is
+missing, and throws a L<WWW::PayPal::Error> when the token exchange fails.
 
 =cut
 
@@ -261,7 +268,8 @@ Low-level request method used by the API controllers. Accepts C<body>,
 C<query>, C<headers> and C<content_type> named arguments. Returns the decoded
 JSON response. On non-2xx, on a body that is not valid JSON, or on a
 transport failure it throws a L<WWW::PayPal::Error> (C<status>, C<name>,
-C<issue>, C<debug_id>, C<is_network>, ...). A C<401> is retried once with a
+C<issue>, C<debug_id>, C<is_network>, ...); a missing C<client_id> or
+C<secret> croaks a plain string (see L</DESCRIPTION>). A C<401> is retried once with a
 fresh token before it is thrown. An empty body is allowed - a C<204> answers
 without one.
 

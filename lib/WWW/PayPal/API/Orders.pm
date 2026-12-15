@@ -171,6 +171,7 @@ sub checkout {
         custom_id           => 'user-123',
         soft_descriptor     => 'AMIGAEVENT',
         reference_id        => 'cart-42',
+        payer               => { email_address => 'buyer@example.com' },
         items => [
             { name => 'Ticket', quantity => 1, unit_amount => '9.99', sku => 'T1' },
         ],
@@ -197,6 +198,11 @@ C<unit_amount> values that are sent.
 Every money value (C<amount>, item C<unit_amount>, C<item_total>) is sent as a
 string with the decimals of its currency: two, or none for C<HUF>, C<JPY> and
 C<TWD>. A C<unit_amount> of C<0> is valid.
+
+C<payer> is passed to PayPal as the order's C<payer> object, for instance to
+prefill the buyer's email address; it is only sent when given.
+C<brand_name>, C<locale>, C<user_action> and C<shipping_preference> end up in
+the C<application_context>, see L</create>.
 
 For multi-unit orders, multi-seller orders, or anything else outside this
 happy path, use L</create> directly.
@@ -247,10 +253,28 @@ sub create {
         purchase_units => [ ... ],
         return_url     => '...',
         cancel_url     => '...',
+
+        # optional:
+        brand_name          => 'My Shop',
+        locale              => 'de-DE',
+        user_action         => 'PAY_NOW',
+        shipping_preference => 'NO_SHIPPING',
+        payer               => { email_address => 'buyer@example.com' },
     );
 
 Creates an order and returns a L<WWW::PayPal::Order>. The buyer must be
 redirected to C<< $order->approve_url >> to approve the payment.
+
+C<intent> (C<CAPTURE> or C<AUTHORIZE>) and C<purchase_units> (a non-empty
+ArrayRef, passed to PayPal as it is) are required and croak when missing.
+C<return_url>, C<cancel_url>, C<brand_name>, C<locale>, C<user_action> and
+C<shipping_preference> are sent together as PayPal's C<application_context>:
+C<brand_name> is the name shown on PayPal's approval page, C<locale> the
+language of that page (C<de-DE>), C<user_action> labels its button
+(C<PAY_NOW>, the default here, or C<CONTINUE>) and C<shipping_preference> is
+C<GET_FROM_FILE>, C<NO_SHIPPING> or C<SET_PROVIDED_ADDRESS>. C<payer> is a hash
+that is sent as the order's C<payer> object (for instance
+C<< { email_address => ... } >>). The optional keys are only sent when given.
 
 Pass an optional C<request_id> (a deterministic value you choose) to send a
 C<PayPal-Request-Id> header — PayPal then replays the original order on a
@@ -288,10 +312,15 @@ sub capture {
 =method capture
 
     my $order = $pp->orders->capture($id);
+    my $order = $pp->orders->capture($id, body => { ... }, request_id => '...');
 
 Captures an approved order. Returns the updated L<WWW::PayPal::Order> with a
 completed capture attached. Accepts an optional C<request_id> for an
 idempotent (retry-safe) capture, sent as the C<PayPal-Request-Id> header.
+
+C<body> is a hash that is sent as the request body of the capture, for a
+C<payment_source> that PayPal wants to be told about. It defaults to an empty
+hash, which is all a capture after the redirect flow needs.
 
 =cut
 
@@ -311,7 +340,8 @@ sub authorize {
     my $order = $pp->orders->authorize($id);
 
 Places an authorization on an approved order (alternative to immediate
-capture).
+capture). Like L</capture>, it takes an optional C<body> (a hash, default
+empty) as the request body and an optional C<request_id> for a retry-safe call.
 
 =cut
 

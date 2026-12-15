@@ -78,10 +78,13 @@ our $VERSION = '0.004';
 
 =head1 DESCRIPTION
 
-L<WWW::PayPal> wraps PayPal's REST API. The initial release covers the
-Checkout / Orders v2 flow (one-off product sales, replacing the legacy NVP
-ExpressCheckout dance) and the Billing Subscriptions v1 flow (recurring
-monthly/yearly payments).
+L<WWW::PayPal> wraps PayPal's REST API. It covers the Checkout / Orders v2
+flow (one-off product sales, replacing the legacy NVP ExpressCheckout dance),
+captures and refunds of Payments v2, the Catalogs and Billing v1 flows for
+recurring subscriptions (products, plans, subscriptions), and the Notifications
+v1 webhooks (endpoint management and signature verification of incoming
+events). Amounts are sent as decimal strings with the decimals of their
+currency (L<WWW::PayPal::Role::Money>).
 
 Operation dispatch uses cached OpenAPI operation tables (see
 L<WWW::PayPal::Role::OpenAPI>), so no spec parsing happens at runtime.
@@ -102,7 +105,8 @@ has client_id => (
 =attr client_id
 
 PayPal REST app client ID. Defaults to the C<PAYPAL_CLIENT_ID> environment
-variable.
+variable. Without a client ID and L</secret> the first request throws a plain
+string, see L<WWW::PayPal::Role::HTTP>, and L</js_sdk_url> croaks.
 
 =cut
 
@@ -165,8 +169,8 @@ has payments => (
 
 =attr payments
 
-Returns a L<WWW::PayPal::API::Payments> controller for captures, refunds and
-authorizations.
+Returns a L<WWW::PayPal::API::Payments> controller for captures and
+refunds.
 
 =cut
 
@@ -258,15 +262,24 @@ sub js_sdk_url {
         locale          => 'de_DE',
         components      => ['buttons'],  # or 'buttons,funding-eligibility'
         disable_funding => ['credit', 'card'],
+        enable_funding  => ['venmo'],
         vault           => 1,            # required for subscriptions
         merchant_id     => '...',        # multi-seller / partner flows
         buyer_country   => 'DE',         # sandbox only
         debug           => 1,
+        params          => { 'data-sdk-integration-source' => 'x' },
     );
 
 Builds the PayPal JS SDK script URL with the given parameters, using this
 client's C<client_id>. For subscriptions, pass C<< intent => 'subscription' >>
 and C<< vault => 1 >>.
+
+C<disable_funding>, C<enable_funding> and C<components> take an array
+reference or a comma-separated string. C<params> is a hash reference of
+further query parameters that are added to the URL as they are and win over
+the ones above on a clash. C<buyer_country> is only sent when the client is a
+L</sandbox> client. The method croaks with C<client_id required> when the
+client has no L</client_id>.
 
 =method js_sdk_script_tag
 

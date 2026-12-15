@@ -125,30 +125,6 @@ $sub->activate(reason => 'back');
 $sub->cancel(reason  => 'user quit');
 ```
 
-## End-to-end demos
-
-Two self-contained Mojolicious::Lite daemons live in `examples/`. Create a
-sandbox app at <https://developer.paypal.com>, grab the client ID and
-secret, then:
-
-```bash
-cpanm Mojolicious
-
-# One-off product purchase (Orders v2)
-perl examples/buy_demo.pl \
-    --client-id $PAYPAL_CLIENT_ID --secret $PAYPAL_SECRET
-# Open http://localhost:5555
-
-# Recurring monthly subscription
-perl examples/subscribe_demo.pl \
-    --client-id $PAYPAL_CLIENT_ID --secret $PAYPAL_SECRET \
-    --price 9.99 --currency EUR
-# Open http://localhost:5556
-# First run auto-creates a product and a monthly plan and prints their IDs.
-# Pass them with --product-id / --plan-id on subsequent runs so you don't
-# pollute your account with new objects each time.
-```
-
 ## Error handling
 
 A failed call throws a `WWW::PayPal::Error` object that stringifies to
@@ -186,6 +162,30 @@ my $ok = $pp->webhooks->verify(
 
 See `WWW::PayPal::API::Webhooks` for the receiver rules.
 
+## End-to-end demos
+
+Two self-contained Mojolicious::Lite daemons live in `examples/`. Create a
+sandbox app at <https://developer.paypal.com>, grab the client ID and
+secret, then:
+
+```bash
+cpanm Mojolicious
+
+# One-off product purchase (Orders v2)
+perl examples/buy_demo.pl \
+    --client-id $PAYPAL_CLIENT_ID --secret $PAYPAL_SECRET
+# Open http://localhost:5555
+
+# Recurring monthly subscription
+perl examples/subscribe_demo.pl \
+    --client-id $PAYPAL_CLIENT_ID --secret $PAYPAL_SECRET \
+    --price 9.99 --currency EUR
+# Open http://localhost:5556
+# First run auto-creates a product and a monthly plan and prints their IDs.
+# Pass them with --product-id / --plan-id on subsequent runs so you don't
+# pollute your account with new objects each time.
+```
+
 ### OAuth / callback FAQ
 
 The OAuth2 `client_credentials` exchange is **pure server-to-server** — PayPal
@@ -198,20 +198,21 @@ feature and are not required for the buy flow.
 
 - `WWW::PayPal` — Moo client (`client_id`, `secret`, `sandbox`, `base_url`)
 - `WWW::PayPal::Role::HTTP` — JSON + OAuth2 token caching
+- `WWW::PayPal::Role::Money` — amounts as decimal strings with the decimals of
+  their currency; a value that is no decimal amount croaks
 - `WWW::PayPal::Role::OpenAPI` — operationId dispatch backed by pre-computed
   operation tables (inspired by `Langertha::Role::OpenAPI`; no runtime
   YAML/OpenAPI parsing)
 - `WWW::PayPal::API::Orders` — Orders v2 (one-off product sales)
-- `WWW::PayPal::API::Payments` — Payments v2 (captures, refunds,
-  authorizations)
+- `WWW::PayPal::API::Payments` — Payments v2 (captures, refunds)
 - `WWW::PayPal::API::Products` / `Plans` / `Subscriptions` — Catalogs +
   Billing v1 (recurring subscriptions)
 - `WWW::PayPal::API::Webhooks` — Notifications v1 (endpoint management,
   signature verification); event names in `WWW::PayPal::WebhookEvents`
 - `WWW::PayPal::Error` — the exception thrown for every failed call
 - `WWW::PayPal::Order` / `Capture` / `Refund` / `Product` / `Plan` /
-  `Subscription` / `Webhook` — entity wrappers exposing the fields commonly needed by
-  consumers
+  `Subscription` / `Webhook` — entity wrappers exposing the fields commonly
+  needed by consumers
 
 ## See also
 

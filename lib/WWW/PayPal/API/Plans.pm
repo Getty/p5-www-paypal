@@ -100,10 +100,28 @@ sub create {
         name           => 'Plan name',
         billing_cycles => [ ... ],
         payment_preferences => { ... },
+        # optional:
+        description        => 'Everything, yearly',
+        status             => 'ACTIVE',        # or 'CREATED' / 'INACTIVE'
+        taxes              => { percentage => '19', inclusive => \1 },
+        quantity_supported => \1,
     );
 
 Creates a plan with full control over the billing cycles and payment
-preferences. See PayPal's docs for the full schema. Accepts an optional
+preferences. See PayPal's docs for the full schema. C<product_id>, C<name>
+and C<billing_cycles> (an ArrayRef) are required and croak when missing.
+
+C<payment_preferences> defaults to C<< { auto_bill_outstanding => \1,
+payment_failure_threshold => 3 } >>: an outstanding balance is billed with the
+next cycle, and the subscription is suspended after three failed payments.
+Pass your own hash to replace it as a whole.
+
+C<description> and C<status> are only sent when given; without C<status>
+PayPal creates the plan C<ACTIVE>. C<taxes> is PayPal's taxes object
+(C<percentage> as a string, C<inclusive> a boolean) and is sent when it is a
+true value. C<quantity_supported> says whether a subscription may carry a
+C<quantity> (see L<WWW::PayPal::API::Subscriptions/create>); pass C<\1> or
+C<\0> so that it is sent as a JSON boolean. Accepts an optional
 C<request_id> (C<PayPal-Request-Id> header) for idempotent creation;
 L</create_monthly> forwards its own C<request_id> here.
 
@@ -193,7 +211,25 @@ sub list {
 
 =method list
 
-    my $plans = $pp->plans->list(product_id => $pid);
+    my $plans = $pp->plans->list(product_id => $pid, page_size => 20);
+
+Returns an ArrayRef of L<WWW::PayPal::Plan>. All parameters are optional and
+are sent as the query of the request:
+
+=over 4
+
+=item * C<product_id> - only the plans of this product
+
+=item * C<plan_ids> - only these plans, as a comma-separated string of IDs
+
+=item * C<page_size> - plans per page (PayPal allows 1 to 20)
+
+=item * C<page> - the page to fetch, counted from 1
+
+=item * C<total_required> - ask PayPal for the totals; the returned ArrayRef
+holds the plans of the page only, the totals are not passed on
+
+=back
 
 =cut
 

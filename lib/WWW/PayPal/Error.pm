@@ -44,8 +44,9 @@ has message => ( is => 'ro', default => sub { 'unknown error' } );
 
 =attr message
 
-Human readable message: PayPal's C<message> (or C<error_description>), falling
-back to the HTTP status line.
+Human readable message: PayPal's C<message>, else its C<error_description>,
+else its C<error>, falling back to the HTTP status line. Defaults to
+C<unknown error> when the object is built without one.
 
 =cut
 

@@ -10,5 +10,6 @@ requires 'namespace::clean';
 requires 'URI';
 
 on test => sub {
-    requires 'Test::More', '1.302015';
+    # done_testing arrived in 0.88; the tests use no subtest and nothing newer
+    requires 'Test::More', '0.88';
 };

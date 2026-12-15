@@ -1,11 +1,21 @@
 Revision history for WWW-PayPal
 
 {{$NEXT}}
-    - The distribution declares perl 5.010 as its minimum. The code uses
-      the defined-or operator, so older perls failed to compile it; they
-      are now stopped at install time with a clear message instead.
+    - The distribution declares perl 5.010 as its minimum, because the code
+      uses the defined-or operator. An older perl is stopped at install time
+      with a clear message. Test::More 0.88 is the floor of the tests.
     - README: covers error handling, webhook verification and the full
       module list.
+    - WWW::PayPal::Role::Money: money() croaks "money value is not a decimal
+      amount" unless the value is an optional minus, digits and an optional
+      fraction. A value such as "12,50", "abc", "1e3" or " 12" fails in
+      orders->checkout() and plans->create_monthly() before any request is
+      made, so no wrong amount reaches PayPal.
+    - POD: the Orders, Plans, Subscriptions, Webhooks, Role::HTTP, Error and
+      Product modules and the js_sdk_url() method document every argument
+      they accept, which failures are WWW::PayPal::Error objects and which
+      are plain croaks. WWW::PayPal::API::Payments is described as what it
+      offers: captures and refunds.
     - WWW::PayPal::Role::HTTP (security): a failed OAuth2 token exchange
       names the status line only. The token endpoint may answer with the
       secret, so its body goes neither into the error message nor into the
@@ -25,8 +35,9 @@ Revision history for WWW-PayPal
       verification request. The bytes sent are still the untouched original.
     - WWW::PayPal::API::Orders: checkout() sends amount, item unit_amount
       and item_total as strings with the decimals of the currency (none for
-      HUF, JPY, TWD; two otherwise), and accepts a zero-priced item.
-      Documented that with items the amount must equal the item sum.
+      HUF, JPY, TWD; two otherwise), and accepts a zero-priced item. The
+      item_total is the sum of the rounded item amounts. With items the
+      amount must equal the item sum.
     - WWW::PayPal::Role::OpenAPI (security): path parameters - order,
       capture, refund, authorization, product, plan, subscription and
       webhook ids - are sent as exactly one percent-encoded, UTF-8 encoded
@@ -44,20 +55,18 @@ Revision history for WWW-PayPal
       to branch on the fields.
     - WWW::PayPal::Role::HTTP: a 401 discards the cached token and
       repeats the request once with a fresh one. A response body that is
-      not valid JSON and a transport failure (DNS, connect, timeout) are now
+      not valid JSON and a transport failure (DNS, connect, timeout) are
       thrown as WWW::PayPal::Error as well (is_network is true for the
-      latter) rather than surfacing as a bare decode error or an undef
-      result. A token response without expires_in is cached for 300 s
+      latter), the former with a message that names the status, the method
+      and the path. A token response without expires_in is cached for 300 s
       instead of failing, and a 2xx token response without access_token
       throws.
-    - An answer that is no JSON is an error that names the status, the
-      method and the path
-    - A redirect is not followed, a 3xx is an error that names the status,
-      the method and the path
-    - The item total is the sum of the rounded item amounts
-    - The prices of a plan are normalised like the amounts of an order
-    - The declared prerequisites are checked by a test that reads the
-      cpanfile
+    - WWW::PayPal::Role::HTTP: a redirect is not followed, so the bearer
+      token is never sent to a redirect target. A 3xx answer is thrown as
+      WWW::PayPal::Error that names the status, the method and the path.
+    - WWW::PayPal::API::Plans: create_monthly() sends the price and the
+      price of the trial cycle as strings with the decimals of the
+      currency, like the amounts of an order.
 
 0.003     2026-09-19 17:28:23Z
     - WWW::PayPal::API::Webhooks (Notifications v1): new controller for

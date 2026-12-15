@@ -1,6 +1,6 @@
 package WWW::PayPal::API::Payments;
 
-# ABSTRACT: PayPal Payments v2 API (captures, refunds, authorizations)
+# ABSTRACT: PayPal Payments v2 API (captures and refunds)
 
 use Moo;
 use Carp qw(croak);

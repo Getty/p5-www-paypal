@@ -166,7 +166,9 @@ Returns a real boolean: C<1> when PayPal reports C<verification_status =>
 SUCCESS>, C<0> otherwise. A forged or tampered event comes back as HTTP 200
 with status C<FAILURE>, so this returns C<0> B<without croaking> — a false
 result is the expected "reject it" path, not an error. Only a transport error
-or a 4xx/5xx croaks (from L<WWW::PayPal::Role::HTTP>).
+or a 4xx/5xx throws, and it throws a L<WWW::PayPal::Error> object (from
+L<WWW::PayPal::Role::HTTP>), not a plain string; the missing-argument and
+reference checks above croak plain strings.
 
 C<raw_body> must be the B<untouched bytes> of the request as PayPal sent them;
 this method splices them into the verification payload verbatim rather than
