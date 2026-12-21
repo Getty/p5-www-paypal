@@ -1,0 +1,19 @@
+---
+class: standard
+completed: 2026-12-21T06:36:18Z
+created: 2026-12-15T08:56:07Z
+id: 16
+priority: high
+started: 2026-12-15T08:56:53Z
+status: done
+tags:
+- release
+title: 'Release check: POD, README, requirements, perl floor, dist setup, CPAN Testers'
+updated: 2026-12-21T06:36:18Z
+---
+
+Full release check before the next CPAN release: POD and README complete and correct, cpanfile requires proven by a requires-only install (bin/smoke style), minimum perl justified by the code and the deps, dist.ini and agent setup on the current standard (fleet-housecheck clean), CPAN Testers reports of the latest release explained, Changes matches git log since the last tag. Bugs found get a red test first.
+
+relcheck ac04c81: perl floor 5.010 declared (cpanfile; META perl 5.010). Red test t/cpanfile.t (2 fails before). smoke --perl 5.10 failed on t/idempotency.t (package-block syntax, fixed); perl:5.10 container run of fixed tree passes, 1479 tests. Suite offline 1479 pass. CPAN Testers 0.001-0.003: all pass except 2 FAIL (0.001, 0.002) on perl 5.8.9/FreeBSD: defined-or cannot compile there, fixed by the floor; no UNKNOWN. fleet-housecheck clean. perl-fleet release: tag 0.003 exists, 0.004 releasable. README completed. POD: NAME/AUTHOR/COPYRIGHT once per module, abstracts ASCII. cpanfile requires match lib loads. Also found: bin/smoke takes only fleet repos (main checkout), not a worktree path; 5.10 check done by hand in container.
+
+2026-12-15 12:07 relcheck review fixes (e3074f8, 8517fb2): money() croaks for values that are no decimal amount (red t/money.t, 19 of 24 failed before); README section order and module list; Payments described as captures and refunds (authorization methods stay with k17); POD gaps closed; Changes rewritten; Test::More floor 0.88. Suite and 5.10 container run: see report.
