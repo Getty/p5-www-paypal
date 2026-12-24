@@ -1,0 +1,21 @@
+---
+class: standard
+completed: 2026-12-24T00:59:58Z
+created: 2026-12-15T12:14:51Z
+id: 18
+priority: medium
+started: 2026-12-24T00:31:26Z
+status: done
+tags:
+- money
+title: 'money(): extra decimals round silently; negative amounts and qty unchecked'
+updated: 2026-12-24T00:59:58Z
+---
+
+From the k16 review: money() accepts any number of decimals and sprintf rounds them: 0.001 EUR becomes 0.00, 1000.5 JPY becomes 1000, 1.005 becomes 1.00. Negative amounts and -0 pass (PayPal rejects them later). Orders checkout does not check qty. Decide: croak when there are more decimals than the currency has, reject negative amounts where PayPal does, validate qty; test red first.
+
+2026-12-24 00:31 Entscheidung des Hubs (nicht des Maintainers): money() stirbt bei mehr signifikanten Nachkommastellen, als die Waehrung erlaubt; Nullen am Ende bleiben erlaubt. Negative Betraege und -0 nur dort ablehnen, wo PayPal nur positive nimmt (Aufrufer pruefen). checkout prueft quantity als positive ganze Zahl.
+
+2026-12-24 00:42 Done (commit-ready, nicht committet): money() stirbt bei negativen Betraegen inkl. -0 (alle Aufrufer: checkout amount/unit_amount/item_total, Plan fixed_price) und bei mehr Nachkommastellen als die Waehrung hat; Vergleich auf 15 signifikante Stellen (Rechenrauschen wie 0.1+0.2 ok, plattformunabhaengig). item_total wird vor money() gerundet. checkout: quantity muss positive ganze Zahl sein. Unveraendert: amount 0, sowie durchgereichte Felder (Subscriptions create quantity/shipping_amount, capture/refund amount, plans create). CPAN 0.003 schickte amount/unit_amount/price roh, neu ist gegenueber 0.003 nur die fruehere Ablehnung; steht in Changes. Verifikation: rot zuerst, prove -lr t/ gruen (1536), bin/smoke 5.10,5.40,32int,ld,quadmath PASS (idempotency.t auf 5.10 war auf main schon behoben).
+
+2026-12-24 00:55 Nacharbeit (Entscheidungen des Hubs): Toleranz 0.000001 statt 15-Stellen-Vergleich, Fehlertexte mit Feld/Position ohne Wert an der Zeile des Aufrufers, numerisches -0.0 abgelehnt, .50 angenommen, 5./+5 als inkompatibel in Changes, POD in Plans zusammengefuehrt. Tests rot zuerst; smoke 5.10,5.40,32int,ld,quadmath PASS (20261224-015334). Nicht committet.
