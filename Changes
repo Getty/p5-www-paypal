@@ -1,6 +1,6 @@
 Revision history for WWW-PayPal
 
-{{$NEXT}}
+0.004     2026-12-24 03:16:39Z
     - Minimum Perl is now 5.010; an older perl is stopped at install time.
     - Failed API calls throw WWW::PayPal::Error objects (status, name, issue,
       debug_id, is_network) that stringify as before; transport failures,
