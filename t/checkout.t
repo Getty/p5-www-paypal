@@ -38,20 +38,40 @@ is $pu->{amount}{breakdown}{item_total}{value}, '0.00', 'zero item_total';
 eval { $pp->orders->checkout( %base, amount => 1, currency => 'EUR', items => [ { name => 'x' } ] ) };
 like $@, qr/item unit_amount required/, 'missing unit_amount still croaks';
 
-# The breakdown is the sum of the rounded item amounts, not of the raw ones:
-# PayPal rejects a breakdown that does not add up.
-$pp->orders->checkout( %base, amount => '0.25', currency => 'EUR',
-    items => [ { name => 'x', unit_amount => '0.125', quantity => 2 } ] );
+# The item total is added up in floating point: the noise of a long list must
+# not be taken for extra decimals.
+$pp->orders->checkout( %base, amount => '100.00', currency => 'EUR',
+    items => [ map { { name => "x$_", unit_amount => '0.10' } } 1 .. 1000 ] );
 $pu = $sent{purchase_units}[0];
-is $pu->{items}[0]{unit_amount}{value}, '0.12', 'the item amount is rounded on its own';
-is $pu->{amount}{breakdown}{item_total}{value}, '0.24',
-    'the item total is the sum of the rounded item amounts';
+is $pu->{amount}{breakdown}{item_total}{value}, '100.00', 'item total of 1000 items';
 
-$pp->orders->checkout( %base, amount => 30, currency => 'JPY',
-    items => [ { name => 'x', unit_amount => 10.5, quantity => 3 } ] );
+$pp->orders->checkout( %base, amount => 100.1 - 100, currency => 'EUR',
+    items => [ { name => 'x', unit_amount => 0.1 + 0.2 - 0.2 } ] );
 $pu = $sent{purchase_units}[0];
-is $pu->{items}[0]{unit_amount}{value}, '10', 'the JPY item amount is rounded on its own';
-is $pu->{amount}{breakdown}{item_total}{value}, '30',
-    'the JPY item total is the sum of the rounded item amounts';
+is $pu->{amount}{value}, '0.10', 'a computed amount is sent';
+is $pu->{items}[0]{unit_amount}{value}, '0.10', 'a computed unit_amount is sent';
+
+# Nothing is rounded away, and nothing is sent for a bad value.
+%sent = ();
+eval { $pp->orders->checkout( %base, amount => '0.25', currency => 'EUR',
+    items => [ { name => 'x', unit_amount => '0.125', quantity => 2 } ] ) };
+like $@, qr/more decimals than EUR has/, 'an item amount with three decimals croaks';
+
+for my $qty ( 0, -1, 1.5, '1.0', '', 'two', '01', ' 1', "1\n", '1e3' ) {
+    my $shown = $qty;
+    $shown =~ s/\n/\\n/g;
+    eval { $pp->orders->checkout( %base, amount => 1, currency => 'EUR',
+        items => [ { name => 'x', unit_amount => 1, quantity => $qty } ] ) };
+    like $@, qr/item quantity must be a positive integer/, "quantity '$shown' croaks";
+}
+is_deeply \%sent, {}, 'no request was made for any of them';
+
+$pp->orders->checkout( %base, amount => 12, currency => 'EUR',
+    items => [ { name => 'x', unit_amount => 1, quantity => '12' } ] );
+is $sent{purchase_units}[0]{items}[0]{quantity}, '12', 'a two-digit quantity is sent';
+
+$pp->orders->checkout( %base, amount => 1, currency => 'EUR',
+    items => [ { name => 'x', unit_amount => 1, quantity => undef } ] );
+is $sent{purchase_units}[0]{items}[0]{quantity}, '1', 'quantity defaults to 1';
 
 done_testing;

@@ -16,6 +16,16 @@ Revision history for WWW-PayPal
     - Money: checkout() and create_monthly() send amounts as strings with
       the currency's decimals and croak on a value that is no decimal
       amount, before any request is made.
+    - Incompatible: checkout() and create_monthly() croak on a negative
+      amount and on more decimals than the currency has (0.001 EUR, 1000.5
+      JPY) instead of sending them to PayPal. A value within 0.000001 of the
+      currency's decimals is sent rounded, so the noise of computed numbers
+      is accepted, except for a leftover near zero (0.3-0.1-0.2), which
+      Perl writes in exponent form and which croaks: round it first. The
+      message names the field and the caller's line.
+    - Incompatible: amounts written as "5." or "+5" croak; ".50" is sent as
+      "0.50".
+    - checkout() croaks on an item quantity that is no positive integer.
     - Create, capture and refund methods accept request_id for the
       PayPal-Request-Id header; call_operation forwards a headers hash.
     - POD and README cover every argument, error handling, webhook

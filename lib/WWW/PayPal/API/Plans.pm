@@ -152,7 +152,7 @@ sub create_monthly {
         sequence     => scalar(@cycles) + 1,
         total_cycles => $args{total_cycles} // 0,    # 0 = forever
         pricing_scheme => {
-            fixed_price => { value => $self->money( $args{price}, $currency ), currency_code => $currency },
+            fixed_price => { value => $self->money( $args{price}, $currency, 'price' ), currency_code => $currency },
         },
     };
 
@@ -180,9 +180,11 @@ Convenience shortcut for the common case: a monthly recurring plan with a
 single fixed price and optional free trial. For anything more complex use
 L</create>.
 
-The price is sent with the decimals of its currency: two, or none for C<HUF>,
+C<price> is sent with the decimals of its currency: two, or none for C<HUF>,
 C<JPY> and C<TWD>. The price of the trial cycle is a zero and is normalised
-the same way.
+the same way. A negative price, or one with more decimals than the currency
+has, croaks before anything is sent; see L<WWW::PayPal::Role::Money/money> for
+what is accepted and for computed numbers.
 
 =cut
 

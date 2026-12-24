@@ -329,6 +329,7 @@ If you find yourself reaching into `->data` repeatedly for the same field across
 
 - **`return_url` is a browser redirect, not a webhook.** No callback HTTPS/ingress needed for local testing. Webhook events (`BILLING.SUBSCRIPTION.*`, `PAYMENT.SALE.COMPLETED`, ...) arrive separately and asynchronously — see "Receiving webhooks" above.
 - **PayPal amounts are decimal strings** (`"9.99"`), not floats. Pass strings, not numbers, or you risk precision surprises.
+- **`checkout` and `create_monthly` refuse a price they would have to change.** A negative amount, or one off by more than 0.000001 from the currency's decimals (`0.001` EUR, `1000.5` JPY), croaks before any request; floating point noise (`0.1 + 0.2`) is accepted. Round computed prices yourself (`sprintf('%.2f', $net * 1.19)`). An item `quantity` must be a positive integer.
 - **Products and Plans are permanent.** Cache their IDs; don't recreate them on each app restart.
 - **Freshly created plans start in status `CREATED`** — activate them before creating subscriptions.
 - **PayPal sends the order ID as `?token=` on the Orders return URL**, and as `?subscription_id=` on the Subscriptions return URL. The `ba_token` param is separate (billing agreement token) and usually ignorable.

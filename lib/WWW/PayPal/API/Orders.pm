@@ -92,7 +92,7 @@ sub checkout {
     my $amount   = $args{amount};
 
     my $pu = {
-        amount => { currency_code => $currency, value => $self->money($amount, $currency) },
+        amount => { currency_code => $currency, value => $self->money($amount, $currency, 'amount') },
     };
     $pu->{description}     = $args{description}     if defined $args{description};
     $pu->{invoice_id}      = $args{invoice_id}      if defined $args{invoice_id};
@@ -103,15 +103,20 @@ sub checkout {
     if ($args{items} && @{ $args{items} }) {
         my @items;
         my $item_total = 0;
+        my $position   = 0;
         for my $i (@{ $args{items} }) {
+            $position++;
             my $unit = $i->{unit_amount} // $i->{price};
             croak 'item unit_amount required' unless defined $unit;
             my $qty  = $i->{quantity} // 1;
+            croak 'item quantity must be a positive integer'
+                unless $qty =~ /\A[1-9][0-9]*\z/;
             my $item_currency = $i->{currency_code} // $currency;
-            # The item amount is rounded on its own, the breakdown is the sum
-            # of those rounded amounts - PayPal rejects a breakdown that does
-            # not add up.
-            my $unit_value = $self->money($unit, $item_currency);
+            # The breakdown is the sum of the item amounts as they are sent -
+            # PayPal rejects a breakdown that does not add up.
+            my $unit_key   = defined $i->{unit_amount} ? 'unit_amount' : 'price';
+            my $unit_value = $self->money($unit, $item_currency,
+                $unit_key . ' of item ' . $position);
             push @items, {
                 name        => $i->{name} // croak('item name required'),
                 quantity    => "$qty",
@@ -130,7 +135,7 @@ sub checkout {
         $pu->{amount}{breakdown} = {
             item_total => {
                 currency_code => $currency,
-                value         => $self->money($item_total, $currency),
+                value         => $self->money($item_total, $currency, 'item_total'),
             },
         };
     }
@@ -192,12 +197,14 @@ When C<items> is given, the amount C<breakdown.item_total> is filled in
 automatically (PayPal requires it as soon as items are present). That
 breakdown holds only C<item_total>, so with C<items> the C<amount> must equal
 the item sum; shipping or tax cannot be expressed here (use L</create>). The
-C<item_total> is the sum of the rounded item amounts, so it matches the
-C<unit_amount> values that are sent.
+C<item_total> is the sum of C<unit_amount> times C<quantity>. C<quantity> must
+be a positive integer (default 1), otherwise C<checkout> croaks.
 
 Every money value (C<amount>, item C<unit_amount>, C<item_total>) is sent as a
 string with the decimals of its currency: two, or none for C<HUF>, C<JPY> and
-C<TWD>. A C<unit_amount> of C<0> is valid.
+C<TWD>. A C<unit_amount> of C<0> is valid. A negative value, or one with more
+decimals than its currency has, croaks before anything is sent; see
+L<WWW::PayPal::Role::Money/money> for computed numbers.
 
 C<payer> is passed to PayPal as the order's C<payer> object, for instance to
 prefill the buyer's email address; it is only sent when given.

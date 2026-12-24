@@ -15,7 +15,10 @@ local *WWW::PayPal::API::Plans::create = sub { my ($self, %a) = @_; %sent = %a; 
 
 # A price goes to PayPal with the decimals of its currency: JPY has none,
 # everything else has two.
-$pp->plans->create_monthly( product_id => 'P1', name => 'Monthly', price => '9.99', currency => 'JPY' );
+eval { $pp->plans->create_monthly( product_id => 'P1', name => 'Monthly', price => '9.99', currency => 'JPY' ) };
+like $@, qr/more decimals than JPY has/, 'a JPY price with decimals is not rounded';
+
+$pp->plans->create_monthly( product_id => 'P1', name => 'Monthly', price => '10.00', currency => 'JPY' );
 is $sent{billing_cycles}[0]{pricing_scheme}{fixed_price}{value}, '10',
     'a JPY price is sent without decimals';
 is $sent{billing_cycles}[0]{pricing_scheme}{fixed_price}{currency_code}, 'JPY',

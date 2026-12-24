@@ -199,7 +199,8 @@ feature and are not required for the buy flow.
 - `WWW::PayPal` — Moo client (`client_id`, `secret`, `sandbox`, `base_url`)
 - `WWW::PayPal::Role::HTTP` — JSON + OAuth2 token caching
 - `WWW::PayPal::Role::Money` — amounts as decimal strings with the decimals of
-  their currency; a value that is no decimal amount croaks
+  their currency; a value that is no decimal amount, is negative or is off by more
+  than 0.000001 from those decimals croaks
 - `WWW::PayPal::Role::OpenAPI` — operationId dispatch backed by pre-computed
   operation tables (inspired by `Langertha::Role::OpenAPI`; no runtime
   YAML/OpenAPI parsing)
