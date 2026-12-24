@@ -12,7 +12,7 @@ use URI;
 use Log::Any qw($log);
 use WWW::PayPal::Error;
 
-our $VERSION = '0.004';
+our $VERSION = '0.005';
 
 =head1 SYNOPSIS
 

@@ -5,7 +5,7 @@ package WWW::PayPal::Role::Money;
 use Moo::Role;
 use Carp qw( croak );
 
-our $VERSION = '0.004';
+our $VERSION = '0.005';
 
 =head1 SYNOPSIS
 

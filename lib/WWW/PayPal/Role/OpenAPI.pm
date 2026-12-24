@@ -7,7 +7,7 @@ use Carp qw(croak);
 use Log::Any qw($log);
 use URI::Escape qw(uri_escape_utf8);
 
-our $VERSION = '0.004';
+our $VERSION = '0.005';
 
 =head1 SYNOPSIS
 

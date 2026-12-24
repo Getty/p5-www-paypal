@@ -7,7 +7,7 @@ use Carp qw(croak);
 use WWW::PayPal::Plan;
 use namespace::clean;
 
-our $VERSION = '0.004';
+our $VERSION = '0.005';
 
 =head1 SYNOPSIS
 
